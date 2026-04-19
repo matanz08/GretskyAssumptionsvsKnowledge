@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foresight Tool 2: Assumptions vs. Knowledge</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F8F7F4;
+  --bg2: #EFEDE8;
+  --bg3: #E6E4DF;
+  --surface: #FFFFFF;
+  --text: #1C1C1A;
+  --text2: #555550;
+  --text3: #929289;
+  --border: rgba(0,0,0,0.09);
+  --border2: rgba(0,0,0,0.15);
+
+  --verified: #1B7D46;
+  --verified-bg: #ECFAF1;
+  --verified-border: #B8E6CA;
+
+  --structural: #2563EB;
+  --structural-bg: #EFF6FF;
+  --structural-border: #BAD4FA;
+
+  --comfort: #B45309;
+  --comfort-bg: #FFFBEB;
+  --comfort-border: #F5D98A;
+
+  --unknown: #C43B3B;
+  --unknown-bg: #FFF5F5;
+  --unknown-border: #F5BABA;
+
+  --font-display: 'Source Serif 4', Georgia, serif;
+  --font-body: 'DM Sans', -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── HEADER ─── */
+.header {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 2rem 1.5rem;
+}
+
+.header .tool-id {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--structural);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 0.6rem;
+}
+
+.header .desc {
+  font-size: 1rem;
+  color: var(--text2);
+  max-width: 640px;
+  line-height: 1.75;
+}
+
+/* ─── STATS BAR ─── */
+.stats-bar {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  gap: 1px;
+  background: var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 2.5rem;
+}
+
+.stat-cell {
+  flex: 1;
+  background: var(--surface);
+  padding: 1.1rem 1.25rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.stat-cell:hover { background: var(--bg); }
+.stat-cell.active { background: var(--bg2); }
+
+.stat-cell:first-child { border-radius: 10px 0 0 10px; }
+.stat-cell:last-child { border-radius: 0 10px 10px 0; }
+
+.stat-number {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ─── MAIN LAYOUT ─── */
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 2rem 3rem;
+}
+
+/* ─── FILTER BAR ─── */
+.filter-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  padding: 0.75rem 0;
+}
+
+.filter-btn {
+  padding: 8px 18px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: var(--font-body);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.filter-btn:hover { border-color: var(--border2); background: var(--bg2); }
+
+.filter-btn.on {
+  background: var(--text);
+  color: white;
+  border-color: var(--text);
+}
+
+/* ─── CLAIM CARDS ─── */
+.claims-list { margin-bottom: 3rem; }
+
+.claim-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.4rem 1.6rem;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.claim-card:hover {
+  border-color: var(--border2);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+
+.claim-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+}
+
+.claim-card[data-type="verified"]::before { background: var(--verified); }
+.claim-card[data-type="structural"]::before { background: var(--structural); }
+.claim-card[data-type="comfort"]::before { background: var(--comfort); }
+.claim-card[data-type="unknown"]::before { background: var(--unknown); }
+
+.claim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.badge-verified { background: var(--verified-bg); color: var(--verified); border: 1px solid var(--verified-border); }
+.badge-structural { background: var(--structural-bg); color: var(--structural); border: 1px solid var(--structural-border); }
+.badge-comfort { background: var(--comfort-bg); color: var(--comfort); border: 1px solid var(--comfort-border); }
+.badge-unknown { background: var(--unknown-bg); color: var(--unknown); border: 1px solid var(--unknown-border); }
+
+.claim-title {
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin-bottom: 5px;
+  line-height: 1.4;
+}
+
+.claim-reason {
+  font-size: 0.88rem;
+  color: var(--text2);
+  line-height: 1.7;
+}
+
+.claim-fragile {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--comfort-bg);
+  border: 1px solid var(--comfort-border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: var(--comfort);
+  line-height: 1.6;
+  display: none;
+}
+
+.claim-card.open .claim-fragile { display: block; }
+
+.claim-expand-hint {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text3);
+  margin-top: 8px;
+  display: none;
+}
+
+.claim-card:not(.open) .claim-expand-hint { display: block; }
+
+/* ─── SECTIONS ─── */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2.5rem 0 1.5rem;
+}
+
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.section-divider h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.section-subtitle {
+  font-size: 0.9rem;
+  color: var(--text2);
+  margin-bottom: 1.25rem;
+  line-height: 1.7;
+}
+
+/* ─── UNCERTAINTY CARDS ─── */
+.unc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 2.5rem;
+}
+
+.unc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.2rem 1.5rem;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.unc-num {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--text3);
+  line-height: 1;
+  min-width: 28px;
+  padding-top: 2px;
+}
+
+.unc-content h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.unc-content p {
+  font-size: 0.85rem;
+  color: var(--text2);
+  line-height: 1.7;
+}
+
+/* ─── FAILURE CARDS ─── */
+.fail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 2.5rem;
+}
+
+.fail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--unknown);
+  border-radius: 10px;
+  padding: 1.25rem 1.4rem;
+}
+
+.fail-card h3 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--unknown);
+}
+
+.fail-card p {
+  font-size: 0.82rem;
+  color: var(--text2);
+  line-height: 1.7;
+}
+
+/* ─── LEARNING AGENDA ─── */
+.agenda-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.agenda-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.15s;
+}
+
+.agenda-item:hover { border-color: var(--border2); }
+
+.agenda-num {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--structural);
+  min-width: 22px;
+  padding-top: 2px;
+}
+
+.agenda-text {
+  font-size: 0.85rem;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+/* ─── FOOTER ─── */
+.footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 800px) {
+  .header h1 { font-size: 1.8rem; }
+  .stats-bar { flex-wrap: wrap; border-radius: 10px; }
+  .stat-cell { flex: 1 1 45%; border-radius: 0 !important; }
+  .fail-grid { grid-template-columns: 1fr; }
+  .agenda-grid { grid-template-columns: 1fr; }
+  .header, .main { padding-left: 1rem; padding-right: 1rem; }
+  .stats-bar { margin-left: 1rem; margin-right: 1rem; }
+  .matrix-grid { grid-template-columns: 1fr; margin: 28px 16px; }
+  .mq-tl { border-right: none; }
+  .mq-bl { border-right: none; }
+  .matrix-card { max-width: 100%; }
+}
+
+/* ─── EPISTEMIC MATRIX ─── */
+.matrix-wrapper {
+  margin-bottom: 2.5rem;
+}
+
+.matrix-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.matrix-title-row h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.matrix-title-row::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.matrix-container {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Axis frame */
+.matrix-axes {
+  position: relative;
+  padding: 0 0 0 0;
+}
+
+.axis-label-y {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text3);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.axis-label-y.left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.axis-label-y.right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.axis-label-x {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.axis-label-x.top {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.axis-label-x.bottom {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Grid */
+.matrix-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  margin: 32px 32px 32px 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.matrix-quad {
+  padding: 1.5rem 1.25rem 1.25rem;
+  position: relative;
+  min-height: 200px;
+}
+
+.mq-tl {
+  background: var(--verified-bg);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.mq-tr {
+  background: var(--unknown-bg);
+  border-bottom: 1px solid var(--border);
+}
+.mq-bl {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+.mq-br {
+  background: var(--comfort-bg);
+}
+
+.quad-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.mq-tl .quad-label { color: var(--verified); }
+.mq-tr .quad-label { color: var(--unknown); }
+.mq-bl .quad-label { color: var(--text3); }
+.mq-br .quad-label { color: var(--comfort); }
+
+/* Cards */
+.matrix-card {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 7px;
+  margin: 0 6px 8px 0;
+  cursor: pointer;
+  vertical-align: top;
+  max-width: 195px;
+  border: 1px solid;
+  background: var(--surface);
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+
+.matrix-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+}
+
+.matrix-card.selected {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  outline: 2px solid;
+}
+
+.matrix-card.dimmed { opacity: 0.3; }
+
+.mc-verified.selected { outline-color: var(--verified); }
+.mc-structural.selected { outline-color: var(--structural); }
+.mc-comfort.selected { outline-color: var(--comfort); }
+.mc-unknown.selected { outline-color: var(--unknown); }
+
+.mc-id {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-bottom: 3px;
+}
+
+.mc-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.mc-verified { border-color: var(--verified-border); }
+.mc-verified .mc-id { color: var(--verified); }
+
+.mc-structural { border-color: var(--structural-border); }
+.mc-structural .mc-id { color: var(--structural); }
+
+.mc-comfort { border-color: var(--comfort-border); }
+.mc-comfort .mc-id { color: var(--comfort); }
+
+.mc-unknown { border-color: var(--unknown-border); }
+.mc-unknown .mc-id { color: var(--unknown); }
+
+/* Legend */
+.matrix-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+}
+
+.ml-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text2);
+  font-weight: 500;
+}
+
+.ml-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* Matrix tooltip */
+.matrix-tooltip {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 1.15rem 1.4rem;
+  margin: 10px 32px 0;
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  animation: mtFade 0.25s ease both;
+}
+
+.matrix-tooltip.visible { display: block; }
+
+@keyframes mtFade {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mt-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: var(--text3);
+  cursor: pointer;
+  font-family: var(--font-body);
+  padding: 4px;
+}
+
+.mt-close:hover { color: var(--text); }
+
+.mt-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.mt-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.mt-reason {
+  font-size: 0.88rem;
+  color: var(--text2);
+  line-height: 1.75;
+  margin-bottom: 8px;
+}
+
+.mt-fragile {
+  padding: 10px 14px;
+  background: var(--comfort-bg);
+  border: 1px solid var(--comfort-border);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: var(--comfort);
+  line-height: 1.6;
+}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.claim-card, .unc-card, .fail-card, .agenda-item {
+  animation: fadeUp 0.4s ease both;
+}
+
+.claim-card:nth-child(1) { animation-delay: 0.02s; }
+.claim-card:nth-child(2) { animation-delay: 0.04s; }
+.claim-card:nth-child(3) { animation-delay: 0.06s; }
+.claim-card:nth-child(4) { animation-delay: 0.08s; }
+.claim-card:nth-child(5) { animation-delay: 0.10s; }
+.claim-card:nth-child(6) { animation-delay: 0.12s; }
+.claim-card:nth-child(7) { animation-delay: 0.14s; }
+.claim-card:nth-child(8) { animation-delay: 0.16s; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="tool-id">Foresight Tool 2 — Epistemic Audit System</div>
+  <h1>Assumptions vs. Knowledge</h1>
+  <p class="desc">A rigorous classification of every analytical claim underpinning your career strategy. Separating what we know from what we assume — and identifying what could break the model.</p>
+</div>
+
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-cell" onclick="filterClaims('all',this)">
+    <div class="stat-number" id="count-all">14</div>
+    <div class="stat-label" style="color:var(--text3);">Total claims</div>
+  </div>
+  <div class="stat-cell" onclick="filterClaims('verified',this)">
+    <div class="stat-number" style="color:var(--verified);" id="count-verified">4</div>
+    <div class="stat-label" style="color:var(--verified);">Verified</div>
+  </div>
+  <div class="stat-cell" onclick="filterClaims('structural',this)">
+    <div class="stat-number" style="color:var(--structural);" id="count-structural">4</div>
+    <div class="stat-label" style="color:var(--structural);">Structural</div>
+  </div>
+  <div class="stat-cell" onclick="filterClaims('comfort',this)">
+    <div class="stat-number" style="color:var(--comfort);" id="count-comfort">3</div>
+    <div class="stat-label" style="color:var(--comfort);">Comfort</div>
+  </div>
+  <div class="stat-cell" onclick="filterClaims('unknown',this)">
+    <div class="stat-number" style="color:var(--unknown);" id="count-unknown">3</div>
+    <div class="stat-label" style="color:var(--unknown);">Unknown</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- FILTER -->
+  <div class="filter-bar">
+    <button class="filter-btn on" onclick="filterClaims('all',this)">All claims</button>
+    <button class="filter-btn" onclick="filterClaims('verified',this)">Verified knowledge</button>
+    <button class="filter-btn" onclick="filterClaims('structural',this)">Structural assumptions</button>
+    <button class="filter-btn" onclick="filterClaims('comfort',this)">Comfort assumptions</button>
+    <button class="filter-btn" onclick="filterClaims('unknown',this)">Unknowns</button>
+  </div>
+
+  <!-- EPISTEMIC MATRIX -->
+  <div class="matrix-wrapper">
+    <div class="matrix-title-row"><h2>Epistemic Audit Matrix</h2></div>
+    <div class="matrix-container">
+      <div class="matrix-axes">
+        <!-- Axis labels -->
+        <div class="axis-label-x top">High impact</div>
+        <div class="axis-label-x bottom">Low priority</div>
+        <div class="axis-label-y left">Confidence level</div>
+        <div class="axis-label-y right">Uncertainty level</div>
+
+        <div class="matrix-grid">
+          <!-- TOP-LEFT: High impact + High confidence -->
+          <div class="matrix-quad mq-tl">
+            <div class="quad-label">Monitor closely</div>
+            <div class="matrix-card mc-verified" onclick="showMatrixCard(0)"><div class="mc-id">1 &middot; K</div><div class="mc-text">AI adoption accelerating across legal industry</div></div>
+            <div class="matrix-card mc-verified" onclick="showMatrixCard(2)"><div class="mc-id">2 &middot; K</div><div class="mc-text">Regulatory complexity increasing globally</div></div>
+            <div class="matrix-card mc-verified" onclick="showMatrixCard(3)"><div class="mc-id">3 &middot; K</div><div class="mc-text">BigLaw first-year base salary $225K+</div></div>
+            <div class="matrix-card mc-structural" onclick="showMatrixCard(6)"><div class="mc-id">5 &middot; A</div><div class="mc-text">Interdisciplinary expertise commands premium</div></div>
+            <div class="matrix-card mc-structural" onclick="showMatrixCard(7)"><div class="mc-id">6 &middot; A</div><div class="mc-text">Billable hour model persists but evolves</div></div>
+          </div>
+
+          <!-- TOP-RIGHT: High impact + High uncertainty -->
+          <div class="matrix-quad mq-tr">
+            <div class="quad-label">Critical uncertainties</div>
+            <div class="matrix-card mc-comfort" onclick="showMatrixCard(8)"><div class="mc-id">9 &middot; CA</div><div class="mc-text">Law school still &ldquo;worth it&rdquo; at current tuition</div></div>
+            <div class="matrix-card mc-comfort" onclick="showMatrixCard(10)"><div class="mc-id">11 &middot; CA</div><div class="mc-text">Traditional path (BigLaw &rarr; partner) is optimal</div></div>
+            <div class="matrix-card mc-unknown" onclick="showMatrixCard(11)"><div class="mc-id">12 &middot; U</div><div class="mc-text">AI capability speed in legal reasoning</div></div>
+            <div class="matrix-card mc-unknown" onclick="showMatrixCard(12)"><div class="mc-id">13 &middot; U</div><div class="mc-text">Federal AI regulation preempts state patchwork?</div></div>
+            <div class="matrix-card mc-unknown" onclick="showMatrixCard(13)"><div class="mc-id">14 &middot; U</div><div class="mc-text">Associate training model post-automation</div></div>
+          </div>
+
+          <!-- BOTTOM-LEFT: Low priority + High confidence -->
+          <div class="matrix-quad mq-bl">
+            <div class="quad-label">Established foundations</div>
+            <div class="matrix-card mc-verified" onclick="showMatrixCard(1)"><div class="mc-id">4 &middot; K</div><div class="mc-text">Law school applications surging (+33% YoY)</div></div>
+            <div class="matrix-card mc-structural" onclick="showMatrixCard(5)"><div class="mc-id">7 &middot; A</div><div class="mc-text">T14 credential remains strongest career signal</div></div>
+            <div class="matrix-card mc-structural" onclick="showMatrixCard(4)"><div class="mc-id">8 &middot; A</div><div class="mc-text">AI won&rsquo;t replace strategic judgment in 10 years</div></div>
+          </div>
+
+          <!-- BOTTOM-RIGHT: Low priority + High uncertainty -->
+          <div class="matrix-quad mq-br">
+            <div class="quad-label">Watch &amp; validate</div>
+            <div class="matrix-card mc-comfort" onclick="showMatrixCard(9)"><div class="mc-id">10 &middot; CA</div><div class="mc-text">Legal career provides long-term stability</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matrix tooltip -->
+      <div class="matrix-tooltip" id="matrix-tooltip">
+        <button class="mt-close" onclick="hideMatrixCard()">&times;</button>
+        <div class="mt-badge" id="mt-badge"></div>
+        <div class="mt-title" id="mt-title"></div>
+        <div class="mt-reason" id="mt-reason"></div>
+        <div class="mt-fragile" id="mt-fragile" style="display:none;"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="matrix-legend">
+        <div class="ml-item"><div class="ml-dot" style="background:var(--verified);"></div> Knowledge</div>
+        <div class="ml-item"><div class="ml-dot" style="background:var(--structural);"></div> Structural assumption</div>
+        <div class="ml-item"><div class="ml-dot" style="background:var(--comfort);"></div> Comfort assumption</div>
+        <div class="ml-item"><div class="ml-dot" style="background:var(--unknown);"></div> Unknown</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLAIMS -->
+  <div class="claims-list" id="claims-list"></div>
+
+  <!-- DEEP UNCERTAINTIES -->
+  <div class="section-divider"><h2>5 Deep Uncertainties</h2></div>
+  <p class="section-subtitle">The unknowns that most affect your long-term trajectory. These cannot be resolved with more research — they require monitoring and adaptive strategy.</p>
+  <div class="unc-grid" id="unc-grid"></div>
+
+  <!-- FAILURE MODES -->
+  <div class="section-divider"><h2>3 Failure Modes</h2></div>
+  <p class="section-subtitle">The most likely ways your career positioning could go wrong. Each is preventable with awareness and deliberate countermeasures.</p>
+  <div class="fail-grid" id="fail-grid"></div>
+
+  <!-- LEARNING AGENDA -->
+  <div class="section-divider"><h2>12-Item Learning Agenda</h2></div>
+  <p class="section-subtitle">The highest-leverage knowledge gaps to close first. Ordered by urgency and strategic impact on your positioning.</p>
+  <div class="agenda-grid" id="agenda-grid"></div>
+
+</div>
+
+<div class="footer">
+  <span>Strategic Foresight Engine — Epistemic Audit System</span>
+  <span>Generated April 2026</span>
+</div>
+
+<script>
+const claims = [
+  { type:"verified", title:"AI tools are being adopted across the legal industry at accelerating rates",
+    reason:"40% of firms plan to increase tech investment in 2026. AI adoption nearly doubled YoY. Multiple independent surveys confirm this trend across firm sizes and practice areas.",
+    fragile: null },
+  { type:"verified", title:"Law school applications are surging",
+    reason:"LSAC data shows applicants up 33% and applications up 27% in the 2026 cycle. Fall 2025 J.D. enrollment hit 120,039, up 4% from 2024. First-year enrollment up 7.9%. This is measurable and verified.",
+    fragile: null },
+  { type:"verified", title:"Regulatory complexity around AI is increasing globally",
+    reason:"EU AI Act high-risk provisions effective August 2026. 741 AI bills across 30 U.S. states. Colorado SB 24-205 effective June 2026. This is documented legislative activity with fixed dates.",
+    fragile: null },
+  { type:"verified", title:"BigLaw first-year associates earn $225K+ base salary",
+    reason:"The Cravath scale is publicly documented and widely matched across Am Law 100 firms. Total first-year compensation approaches $245K+ with bonuses. Verified by multiple independent sources.",
+    fragile: null },
+
+  { type:"structural", title:"AI will not replace strategic legal judgment within 10 years",
+    reason:"77.4% of surveyed legal professionals say AGI won't arrive in 2026. Current AI excels at pattern matching but struggles with novel legal reasoning, client management, and strategic synthesis. However, capability advances are nonlinear.",
+    fragile:"AI reasoning capabilities advance faster than projected. GPT-5 class models could narrow the gap significantly. Watch for AI systems that can construct novel legal arguments, not just retrieve precedent." },
+  { type:"structural", title:"The T14 credential remains the strongest legal career signal",
+    reason:"T14 schools dominate BigLaw placement and federal clerkships, but T20 schools with strong specializations (AI law, law & econ) produce competitive candidates, especially with scholarship savings and practice experience. Network effects and brand value are embedded in hiring — but differentiators like founding a law review and real legal experience can offset ranking gaps.",
+    fragile:"Alternative credentialing gains traction, or T20 programs with strong specializations close the placement gap with T14. For candidates with significant practice experience and leadership credentials, the T14/non-T14 divide is less binary than conventional wisdom suggests." },
+  { type:"structural", title:"Interdisciplinary legal-tech-economics expertise will command a premium",
+    reason:"AI governance roles already pay $100K–$350K+. The field requires people who can translate between technical, legal, and business domains. Supply of qualified candidates is low relative to growing demand.",
+    fragile:"AI governance becomes standardized enough that it no longer requires deep interdisciplinary expertise — just checkbox compliance. This would commoditize the specialty." },
+  { type:"structural", title:"The billable hour model will persist but evolve",
+    reason:"Industry consensus holds that high-stakes strategic work retains the billable model, while commodity work shifts to fixed fees or automation. No major firm has successfully eliminated billable hours entirely.",
+    fragile:"A major firm demonstrates a sustainable alternative model that attracts top talent and delivers superior client outcomes. If this firm outperforms on both margins and satisfaction, the model spreads rapidly." },
+
+  { type:"comfort", title:"Law school is still \"worth it\" at current tuition levels",
+    reason:"Average cost of attendance is ~$82K/year. The assumption works for T14 + BigLaw outcomes but breaks for lower-ranked schools with weaker placement. The ROI calculation depends entirely on placement outcomes, not the degree itself.",
+    fragile:"BigLaw hiring freezes coincide with your graduation year, or credential inflation means your T14 degree yields the outcomes a T25 degree yielded 10 years ago. The $250K+ investment has no guaranteed floor." },
+  { type:"comfort", title:"A legal career provides long-term stability",
+    reason:"Historically true. But the \"stability\" of legal careers was built on a business model (billable hours + information asymmetry) that AI is directly challenging. The profession has weathered prior disruptions, but none at this speed or scope.",
+    fragile:"AI adoption follows an S-curve that hits the steep part during your early career (years 3–7). If 40–60% of associate tasks are automated by 2032, the stability assumption breaks precisely when you need it most." },
+  { type:"comfort", title:"Following the traditional path (law school → BigLaw → partner) is optimal",
+    reason:"This path has been the default for ambitious legal careers for decades. But it assumes the partnership model, associate training pipeline, and compensation structures remain stable. All three are currently under pressure.",
+    fragile:"In-house, policy, or tech-legal hybrid roles begin offering comparable or superior career trajectories. Early signs suggest this is already happening — in-house AI governance roles are growing faster than firm AI practices." },
+
+  { type:"unknown", title:"How fast will AI capabilities advance in legal reasoning?",
+    reason:"Current models handle research and drafting well but struggle with novel legal argument construction. The gap between \"good enough for first drafts\" and \"good enough to replace junior associates\" is genuinely unknown. Timeline estimates range from 3 to 15+ years.",
+    fragile: null },
+  { type:"unknown", title:"Will federal AI regulation preempt the state patchwork?",
+    reason:"National security considerations (China/Taiwan, semiconductor access) could force federal preemption. But political dynamics and lobbying make the timeline unpredictable. This has enormous implications for which regulatory skills retain value.",
+    fragile: null },
+  { type:"unknown", title:"What happens to associate training when routine work is automated?",
+    reason:"The apprenticeship model depends on associates learning through repetitive work. If AI eliminates that work, how do junior lawyers develop judgment? No firm has solved this yet. The answer reshapes the entire early career trajectory for your generation.",
+    fragile: null }
+];
+
+const uncertainties = [
+  { title:"AI capability trajectory in legal reasoning", desc:"Will AI reach \"good enough\" for complex legal work in 5 years or 15? The answer determines whether your early career is a sprint or a marathon. Currently no reliable way to predict this — even AI researchers disagree by a decade." },
+  { title:"Federal vs. state regulatory architecture", desc:"Federal preemption would collapse the patchwork compliance market but create massive demand for national-level expertise. The opposite path sustains the current fragmented market. Your specialization strategy depends on which path materializes." },
+  { title:"Durability of the J.D. as a career moat", desc:"Alternative licensure experiments are small now, but could tip quickly if a major state (California, New York) follows Utah's lead. This would fundamentally change the ROI calculation of law school — and your timing is the critical variable." },
+  { title:"Economic cycle timing relative to your career entry", desc:"A recession during your law school years could shrink hiring by 20–30% at graduation. Conversely, a boom could produce a seller's market. You can't control this — only prepare for both scenarios and maintain optionality." },
+  { title:"Geopolitical stability and its effect on legal markets", desc:"U.S.-China tensions, trade policy shifts, and technology export controls create unpredictable demand spikes in international trade law, sanctions compliance, and technology regulation. These are impossible to forecast but impossible to ignore." }
+];
+
+const failures = [
+  { title:"Overspecialization too early", desc:"Committing to a narrow legal specialty before understanding which areas will retain value. If AI commoditizes your chosen specialty, you're trapped with a depreciating skill set and limited lateral mobility. Maintain optionality through year 5–7 of practice." },
+  { title:"Credential tunnel vision", desc:"Pursuing credentials (T14 → clerkship → BigLaw) on autopilot without building the interdisciplinary skills that differentiate. The credential loop is necessary but not sufficient — without unique skill combinations, you're competing on the same dimensions as everyone else." },
+  { title:"Ignoring the business layer", desc:"Brilliant legal reasoning without business development skills leads to a hard career ceiling. The lawyers who reach the top 1% are those who generate business, not just perform work. This skill must be cultivated deliberately starting in your first years of practice." }
+];
+
+const agenda = [
+  "How AI legal tools actually work (hands-on, not theoretical) — use CoCounsel, Lexis+ AI, Harvey, Claude",
+  "EU AI Act architecture: high-risk classification, transparency obligations, enforcement mechanisms",
+  "Game theory applications in regulatory design and legal strategy (connects to your coursework and analytical foundation)",
+  "How BigLaw economics actually work: leverage ratios, PPP, realization rates, client origination credit",
+  "In-house counsel decision frameworks: build vs. buy, AI governance, vendor management, risk assessment",
+  "Federal clerkship application strategy: which judges, when to apply, how to differentiate your application",
+  "Data privacy law fundamentals: GDPR, state privacy laws, privacy-enhancing technologies",
+  "How legal tech startups are structured (Spellbook, EvenUp, Clio, Everlaw) — potential alternative career paths",
+  "AI governance certification landscape: IAPP AIGP, ISACA AAIA, and what they signal to different employers",
+  "Legal writing for persuasion vs. analysis — the craft skill that distinguishes top-quartile from top-1% lawyers",
+  "How law and economics scholarship influences judicial decision-making (Posner, Calabresi, Kaplow, Shavell)",
+  "Network building strategy: which conferences, publications, and communities provide the highest-leverage connections"
+];
+
+const badgeClass = { verified:'badge-verified', structural:'badge-structural', comfort:'badge-comfort', unknown:'badge-unknown' };
+const badgeText = { verified:'Verified knowledge', structural:'Structural assumption', comfort:'Comfort assumption', unknown:'Unknown' };
+
+function showMatrixCard(claimIdx) {
+  const c = claims[claimIdx];
+  const tooltip = document.getElementById('matrix-tooltip');
+  const badge = document.getElementById('mt-badge');
+
+  badge.textContent = badgeText[c.type];
+  badge.className = 'mt-badge ' + badgeClass[c.type];
+  document.getElementById('mt-title').textContent = c.title;
+  document.getElementById('mt-reason').textContent = c.reason;
+
+  const fragileEl = document.getElementById('mt-fragile');
+  if (c.fragile) {
+    fragileEl.innerHTML = '<strong>Fragile if:</strong> ' + c.fragile;
+    fragileEl.style.display = 'block';
+  } else {
+    fragileEl.style.display = 'none';
+  }
+
+  tooltip.classList.add('visible');
+
+  // Highlight selected card, dim others
+  document.querySelectorAll('.matrix-card').forEach(card => {
+    card.classList.remove('selected');
+    card.classList.add('dimmed');
+  });
+  event.currentTarget.classList.add('selected');
+  event.currentTarget.classList.remove('dimmed');
+
+  tooltip.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function hideMatrixCard() {
+  document.getElementById('matrix-tooltip').classList.remove('visible');
+  document.querySelectorAll('.matrix-card').forEach(card => {
+    card.classList.remove('selected', 'dimmed');
+  });
+}
+
+function renderClaims(filter) {
+  const list = document.getElementById('claims-list');
+  const filtered = filter === 'all' ? claims : claims.filter(c => c.type === filter);
+  list.innerHTML = filtered.map((c, i) => `
+    <div class="claim-card" data-type="${c.type}" onclick="this.classList.toggle('open')" style="animation-delay:${i*0.03}s;">
+      <span class="claim-badge ${badgeClass[c.type]}">${badgeText[c.type]}</span>
+      <div class="claim-title">${c.title}</div>
+      <div class="claim-reason">${c.reason}</div>
+      ${c.fragile ? `<div class="claim-fragile"><strong>Fragile if:</strong> ${c.fragile}</div>` : ''}
+      ${c.fragile ? '<div class="claim-expand-hint">click to reveal fragility analysis →</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function filterClaims(type, el) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.stat-cell').forEach(c => c.classList.remove('active'));
+  if (el) {
+    if (el.classList.contains('filter-btn')) el.classList.add('on');
+    if (el.classList.contains('stat-cell')) el.classList.add('active');
+  }
+  // Also sync the matching filter button
+  const btns = document.querySelectorAll('.filter-btn');
+  const types = ['all','verified','structural','comfort','unknown'];
+  const idx = types.indexOf(type);
+  if (idx >= 0) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+    btns[idx]?.classList.add('on');
+  }
+  renderClaims(type);
+}
+
+function renderUncertainties() {
+  document.getElementById('unc-grid').innerHTML = uncertainties.map((u, i) => `
+    <div class="unc-card">
+      <div class="unc-num">${i+1}</div>
+      <div class="unc-content">
+        <h3>${u.title}</h3>
+        <p>${u.desc}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderFailures() {
+  document.getElementById('fail-grid').innerHTML = failures.map(f => `
+    <div class="fail-card">
+      <h3>${f.title}</h3>
+      <p>${f.desc}</p>
+    </div>
+  `).join('');
+}
+
+function renderAgenda() {
+  document.getElementById('agenda-grid').innerHTML = agenda.map((a, i) => `
+    <div class="agenda-item">
+      <div class="agenda-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="agenda-text">${a}</div>
+    </div>
+  `).join('');
+}
+
+renderClaims('all');
+renderUncertainties();
+renderFailures();
+renderAgenda();
+</script>
+</body>
+</html>
